@@ -1,11 +1,12 @@
 import ScheduleModel from "../model/ScheduleModel.js"
+import bcryptjs from "bcryptjs"
 class ScheduleController {
 
     async getOne(request, response) {
         const { id } = request.params
 
         try {
-            const schedule = await ScheduleModel.findById(id)
+            const schedule = await ScheduleModel.findById(id).select("-password")
 
             if (schedule) {
                 return response.json(schedule)
@@ -17,7 +18,7 @@ class ScheduleController {
     }
 
     async index(request, response) {
-        const schedule = await ScheduleModel.find()
+        const schedule = await ScheduleModel.find().select("-password")
         response.json({ items: schedule })
     }
 
@@ -25,15 +26,16 @@ class ScheduleController {
         const { name, password, birthDate, schedulingDate, schedulingTime, status } = request.body
         
         try {
-            const schedule = await ScheduleModel.create({
+            const passwordHash = await bcryptjs.hash(password, 12)
+            await ScheduleModel.create({
                 name,
-                password,
+                password: passwordHash,
                 birthDate,
                 schedulingDate,
                 schedulingTime,
                 status,
             })
-            response.json({ message: "Schedule created!", schedule })
+            response.json({ message: "Schedule created!" })
         } catch (error) {
             response.status(400).json({ message: error.message })
         }
@@ -46,20 +48,14 @@ class ScheduleController {
 
         try {
 
-            const schedule = await ScheduleModel.findByIdAndUpdate(id,
-                {
-                    name,
-                    password,
-                    birthDate,
-                    schedulingDate,
-                    schedulingTime,
-                    status,
-                },
-                {
-                    new: true,
-                })
+            const updateData = { name, birthDate, schedulingDate, schedulingTime, status }
+            if (password) {
+                updateData.password = await bcryptjs.hash(password, 12)
+            }
 
-            return response.json({ message: "Schedule updated!", schedule })
+            await ScheduleModel.findByIdAndUpdate(id, updateData, { new: true })
+
+            return response.json({ message: "Schedule updated!" })
 
         } catch (error) {
             response.status(400).json({ message: error.message })

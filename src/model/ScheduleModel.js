@@ -3,7 +3,7 @@ import mongoose from "mongoose"
 const ScheduleSchema = new mongoose.Schema(
     {
         name: { type: String, required: true },
-        password: { type: String, required: true },
+        password: { type: String, required: true, select: false },
         birthDate: Date,
         schedulingDate: Date,
         schedulingTime: Date,
